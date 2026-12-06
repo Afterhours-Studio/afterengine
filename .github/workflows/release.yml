@@ -9,6 +9,15 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  # Rebuild an existing tag (its code, this workflow) into its draft release.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build, e.g. v0.2.0
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -21,20 +30,29 @@ jobs:
       release_id: ${{ steps.draft.outputs.id }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
 
       - name: Tag matches the version
-        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
+        run: node scripts/check-version.mjs "$TAG"
 
       - name: Draft with notes from CHANGELOG.md
         id: draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
-          flags="--draft --verify-tag"
-          case "$GITHUB_REF_NAME" in *-*) flags="$flags --prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" $flags --title "Afterengine $GITHUB_REF_NAME" --notes-file release-notes.md
-          echo "id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")" >> "$GITHUB_OUTPUT"
+          node scripts/release-notes.mjs "$TAG" > release-notes.md
+          # Reuse the tag's draft (a rebuild); else create it and take the id from the reply
+          # (listing releases right after creating one can miss it).
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.tag_name == \"$TAG\" and .draft)][0].id // empty")
+          if [ -z "$id" ]; then
+            pre=false
+            case "$TAG" in *-*) pre=true;; esac
+            id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f name="Afterengine $TAG" \
+              -F body=@release-notes.md -F draft=true -F prerelease=$pre --jq .id)
+          fi
+          test -n "$id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.name }})
@@ -56,6 +74,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
 
       - uses: actions/setup-node@v5
         with:
