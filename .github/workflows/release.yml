@@ -4,6 +4,8 @@ name: Release
 # to open a draft GitHub release with
 #   Afterengine-vX.Y.Z-macos-universal.dmg
 #   Afterengine-vX.Y.Z-windows-x64-setup.exe
+# plus the signed update files and latest.json that the app's updater reads once the release is
+# published (secret TAURI_SIGNING_PRIVATE_KEY: the updater key, see docs/DECISIONS.md).
 on:
   push:
     tags: ["v*.*.*"]
@@ -44,12 +46,12 @@ jobs:
           - name: macOS universal
             os: macos-latest
             targets: aarch64-apple-darwin,x86_64-apple-darwin
-            args: --target universal-apple-darwin --bundles app,dmg
+            args: --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json
             pattern: "[name]-v[version]-macos-universal[ext]"
           - name: Windows x64
             os: windows-latest
             targets: x86_64-pc-windows-msvc
-            args: --bundles nsis
+            args: --bundles nsis --config src-tauri/tauri.release.conf.json
             pattern: "[name]-v[version]-windows-x64-setup[ext]"
     runs-on: ${{ matrix.os }}
     steps:
@@ -76,6 +78,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           releaseId: ${{ needs.draft.outputs.release_id }}
           args: ${{ matrix.args }}

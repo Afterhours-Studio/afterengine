@@ -39,7 +39,9 @@
     "allow-clear-cache",
     "allow-open-path",
     "allow-set-category",
-    "allow-appearance"
+    "allow-appearance",
+    "allow-update-check",
+    "allow-update-install"
   ],
   "remote": {
     "urls": [

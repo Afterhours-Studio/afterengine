@@ -55,6 +55,9 @@ variable if set; otherwise `godot` on the `PATH` and the usual install spots (ma
 On Windows the shadow project uses symbolic links when Developer Mode is on, otherwise junctions for
 folders and hard links for files (copies when the project is on another drive).
 
+Once installed, Afterengine updates itself: it checks at launch (Settings > General can turn
+that off) and from **Check for Updates…** in the app menu, then downloads, installs and restarts.
+
 ## Build from source
 
 Needs Node 22+ and Rust (stable), plus the Xcode command line tools on macOS or the
@@ -154,7 +157,8 @@ Versions follow [SemVer](https://semver.org/); every release has a section in
 [CHANGELOG.md](CHANGELOG.md). Pushing a tag `vX.Y.Z` runs the
 [Release workflow](.github/workflows/release.yml), which checks that the tag matches
 `package.json`, `tauri.conf.json` and `Cargo.toml`, opens a draft release with the notes from the
-changelog, runs the tests on each platform and attaches:
+changelog, runs the tests on each platform and attaches (plus signed update files and the
+`latest.json` the in-app updater reads; publishing the draft is what offers the update):
 
 | Asset | Contents |
 |---|---|
@@ -183,6 +187,7 @@ src-tauri/src/
   native.rs          macOS: keep rendering when covered, window capture
   platform.rs        macOS / Windows differences: links, reveal in Finder or Explorer
   state.rs           shared state, logs, config
+  updater.rs         in-app updates from GitHub Releases
 docs/                DECISIONS.md (why things are the way they are), PLAN.md
 ```
 

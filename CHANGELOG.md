@@ -20,6 +20,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
   right-click for Open / Show in Finder / Copy Path.
 
 ### Added
+- In-app updates: Check for Updates… (app menu, footer menu, Settings > General), an optional check
+  at launch, then download, install and restart in place. Releases carry signed update files and a
+  `latest.json`.
 - Windows support (10/11, x64): system title bar, opaque sidebar, Explorer, Ctrl shortcuts; the
   shadow project falls back to junctions and hard links without symlink rights. CI builds macOS and
   Windows; releases add `Afterengine-vX.Y.Z-windows-x64-setup.exe`.

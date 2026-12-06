@@ -23,6 +23,7 @@ tokio = { version = "1", features = ["full"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 dirs = "6"
+tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
 junction = "1"

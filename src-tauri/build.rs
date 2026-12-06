@@ -29,6 +29,8 @@ const COMMANDS: &[&str] = &[
     "open_path",
     "set_category",
     "appearance",
+    "update_check",
+    "update_install",
 ];
 
 fn main() {

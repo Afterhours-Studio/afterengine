@@ -42,5 +42,16 @@
         "installMode": "currentUser"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA1NzEyNzdBM0M1MEREOEYKUldTUDNWQThlaWR4QmRxTGxUYUpONko5Q3c4YUtjS0E0UFBTR0lQSjJtbWt6RmZsaTRDYXhlMVIK",
+      "endpoints": [
+        "https://github.com/Afterhours-Studio/afterengine/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

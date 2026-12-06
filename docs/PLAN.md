@@ -1,6 +1,6 @@
 # Plan
 
-Afterengine: the studio's Godot Hub for macOS. Phases in order; each ends with a clean build, a
+Afterengine: Godot Hub for macOS and Windows. Phases in order; each ends with a clean build, a
 commit and a CHANGELOG entry.
 
 ## Phase 1: Foundation (0.1.0, done)
@@ -17,6 +17,7 @@ commit and a CHANGELOG entry.
 - [x] Settings window (General, Play, Local API, Storage)
 - [x] Play-test (record/replay), Tests (one file), Build (read-only) tabs
 - [x] Open-source setup: MIT, CI, release workflow and asset naming
+- [x] In-app updates (Tauri updater, signed files from the Release workflow)
 - [ ] UI review done, then tag `v0.2.0`
 - [x] Public GitHub repository
 - [x] Release build check: UI from the local server, IPC, cheats, tests, build tabs (fps not measured: screen was locked)

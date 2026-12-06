@@ -12,6 +12,7 @@ mod projects;
 mod server;
 mod state;
 mod tests;
+mod updater;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -301,6 +302,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     };
     let app_menu = SubmenuBuilder::new(app, "Afterengine")
         .about(Some(about))
+        .item(&item("check-updates", "Check for Updates…", None)?)
         .separator()
         .item(&item("settings", "Settings…", Some("Cmd+,"))?)
         .separator()
@@ -459,7 +461,9 @@ pub fn run() {
     let mut listener = server::bind(port).ok();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
+        .manage(updater::Pending::default())
         .menu(build_menu)
         .on_menu_event(|app, event| {
             let _ = app.emit("menu", event.id().0.clone());
@@ -518,7 +522,9 @@ pub fn run() {
             clear_cache,
             open_path,
             set_category,
-            appearance
+            appearance,
+            updater::update_check,
+            updater::update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running Afterengine");

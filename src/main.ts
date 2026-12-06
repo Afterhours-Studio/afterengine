@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Menu } from "@tauri-apps/api/menu";
-import { ask, open as openDialog } from "@tauri-apps/plugin-dialog";
+import { ask, message, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { icons } from "./icons";
 
 type Project = { slug: string; name: string; version?: string; path: string; icon?: string; main_scene?: string; features?: string; category: string };
@@ -991,15 +991,70 @@ async function appMenu() {
       { id: "info", text: `Afterengine ${appVersion}`, enabled: false },
       { id: "api", text: `Local API: 127.0.0.1:${port}`, enabled: false },
       { item: "Separator" },
+      { id: "check-updates", text: "Check for Updates…", action: () => checkUpdates(true) },
       { id: "settings", text: "Settings…", accelerator: "Cmd+,", action: openSettings },
       { id: "rescan", text: "Rescan Projects", accelerator: "Cmd+Shift+R", action: () => rescan() },
       { id: "workspace", text: `Show Workspace in ${FILES}`, action: () => invoke("reveal", { path: rootPath }) },
       { item: "Separator" },
       { id: "copy-api", text: "Copy API Address", action: () => navigator.clipboard.writeText(`http://127.0.0.1:${port}`) },
       { item: "Separator" },
-      { item: { About: { name: "Afterengine", version: appVersion, comments: "A macOS hub for Godot projects" } } },
+      { item: { About: { name: "Afterengine", version: appVersion, comments: "Godot Hub: play, cheat, test and check Godot projects" } } },
     ], true);
   void menu;
+}
+
+// ---------------- updates ----------------
+type UpdateInfo = { version: string; current: string; notes?: string | null; date?: string | null } | null;
+let updating = false;
+function updateStatus(text: string) {
+  $("#set-update-status").textContent = text;
+}
+// Release notes come from CHANGELOG.md: keep the first lines, without Markdown marks.
+function plainNotes(md: string | null | undefined) {
+  return (md ?? "")
+    .split("\n")
+    .map((l) => l.replace(/^#+\s*/, "").replace(/\*\*|`/g, "").trim())
+    .filter(Boolean)
+    .slice(0, 10)
+    .join("\n");
+}
+async function checkUpdates(manual: boolean) {
+  if (updating) return;
+  updateStatus("Checking…");
+  let u: UpdateInfo;
+  try {
+    u = await invoke<UpdateInfo>("update_check");
+  } catch (e) {
+    // No published release yet (or GitHub unreachable): say so plainly.
+    if (/valid release JSON/i.test(String(e))) e = "no published release found";
+    updateStatus(`Could not check: ${e}`);
+    if (manual) await message(String(e), { title: "Could not check for updates", kind: "error" });
+    return;
+  }
+  const at = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (!u) {
+    updateStatus(`Up to date, checked at ${at}`);
+    if (manual) await message(`Afterengine ${appVersion} is the newest version.`, { title: "You’re up to date" });
+    return;
+  }
+  updateStatus(`Version ${u.version} is available`);
+  const notes = plainNotes(u.notes);
+  const ok = await ask(`You have ${u.current}. Afterengine restarts after the update.${notes ? `\n\n${notes}` : ""}`, {
+    title: `Afterengine ${u.version} is available`,
+    okLabel: "Install and Restart",
+    cancelLabel: "Later",
+  });
+  if (!ok) return;
+  updating = true;
+  $("#app-sub").textContent = "Downloading update…";
+  try {
+    await invoke("update_install");
+  } catch (e) {
+    updating = false;
+    $("#app-sub").textContent = `Version ${appVersion}`;
+    updateStatus(`Update failed: ${e}`);
+    await message(String(e), { title: "Update failed", kind: "error" });
+  }
 }
 
 // ---------------- tabs ----------------
@@ -1103,6 +1158,8 @@ function openSettings(pane = "general") {
   ($("#root") as HTMLInputElement).value = rootPath;
   ($("#set-restore") as HTMLInputElement).checked = ls.get("ae.restore") !== "0";
   ($("#set-touch") as HTMLInputElement).checked = ls.get("ae.touch") === "1";
+  ($("#set-autoupdate") as HTMLInputElement).checked = ls.get("ae.autoupdate") !== "0";
+  $("#set-version").textContent = `Version ${appVersion}`;
   $("#set-count").textContent = String(projects.length);
   $("#set-endpoints").innerHTML = ENDPOINTS.map((e) => `<div class="ep">${esc(e)}</div>`).join("");
   $("#settings-msg").textContent = "";
@@ -1135,6 +1192,7 @@ function onMenu(id: string) {
   if (id.startsWith("tab:")) return showTab(id.slice(4));
   switch (id) {
     case "settings": return openSettings();
+    case "check-updates": return checkUpdates(true);
     case "close-sheet": return closeSettings(false);
     case "sidebar": return toggleSidebar();
     case "app-menu": return appMenu();
@@ -1279,6 +1337,8 @@ async function main() {
     }),
   );
   $("#set-restore").addEventListener("change", (e) => ls.set("ae.restore", (e.target as HTMLInputElement).checked ? "1" : "0"));
+  $("#set-autoupdate").addEventListener("change", (e) => ls.set("ae.autoupdate", (e.target as HTMLInputElement).checked ? "1" : "0"));
+  $("#set-update-check").addEventListener("click", () => checkUpdates(true));
   $("#set-touch").addEventListener("change", (e) => {
     const on = (e.target as HTMLInputElement).checked;
     if (on !== $("#btn-touch").classList.contains("on")) toggleTouch();
@@ -1350,6 +1410,11 @@ async function main() {
       if (activeTab === "playtest") renderSteps();
     }
   });
+  await listen<{ phase: string; got?: number; total?: number | null }>("update", (e) => {
+    const { phase, got = 0, total } = e.payload;
+    $("#app-sub").textContent =
+      phase === "restart" ? "Installing update…" : total ? `Downloading update ${Math.round((got / total) * 100)}%` : "Downloading update…";
+  });
   await listen<Status>("status", (e) => applyStatus(e.payload));
   await listen<string>("select-project", (e) => select(e.payload));
   await listen<string>("menu", (e) => onMenu(e.payload));
@@ -1365,6 +1430,7 @@ async function main() {
   });
 
   list.focus();
+  if (ls.get("ae.autoupdate") !== "0") setTimeout(() => checkUpdates(false), 4000);
 }
 
 main();

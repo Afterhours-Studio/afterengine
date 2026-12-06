@@ -170,3 +170,13 @@ machine yet.
 at a folder of sample projects (made-up names, a mock build log and play-tests), never at the
 studio's real projects folder. The game pane shows only a splash screen, no gameplay.
 
+
+**In-app updates through the Tauri updater.** The app reads `latest.json` from the newest
+*published* GitHub release (`releases/latest/download/latest.json`; drafts and pre-releases are not
+offered), so publishing the draft is what ships an update. Update files are signed with an updater
+key (minisign, no password): the public key is in `tauri.conf.json`, the private key is the
+`TAURI_SIGNING_PRIVATE_KEY` repository secret, with the owner's copy in the studio's keystore folder
+(outside git). Losing it means users must install the next version by hand. Updater files are made
+only by the Release workflow (`--config src-tauri/tauri.release.conf.json`), so CI and local builds
+need no key. Check and install run in Rust (`update_check`, `update_install`), not the plugin's JS API.
+On Windows the installer runs in passive mode.
