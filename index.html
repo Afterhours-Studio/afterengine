@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Afterengine</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Source list (vibrant, full height, traffic lights sit over its top) -->
+      <aside id="sidebar">
+        <div class="sb-top" id="nav" data-tauri-drag-region>
+            <button class="tb-btn nav-btn" id="btn-sidebar" title="Hide Sidebar (⌃⌘S)"><span class="ic" data-icon="sidebar"></span></button>
+            <button class="tb-btn nav-btn" id="btn-back" title="Back (⌘[)" disabled><span class="ic" data-icon="back"></span></button>
+            <button class="tb-btn nav-btn" id="btn-fwd" title="Forward (⌘])" disabled><span class="ic" data-icon="forward"></span></button>
+          </div>
+        <div class="sb-scroll">
+          <div class="sb-section">
+            <span data-tauri-drag-region>Projects</span>
+            <button id="cat-btn" class="sb-popup" title="Filter by status"><span id="cat-label">All</span><span class="ic chev" data-icon="chevrons"></span></button>
+          </div>
+          <div class="sb-search">
+            <label class="search">
+              <span class="ic" data-icon="search"></span>
+              <input id="filter" type="search" placeholder="Search" spellcheck="false" autocomplete="off" />
+            </label>
+          </div>
+          <ul id="projects" role="listbox" tabindex="0" aria-label="Projects"></ul>
+        </div>
+        <div class="sb-footer">
+          <button id="app-btn" class="app-btn" title="Afterengine">
+            <span class="app-mark"></span>
+            <span class="app-text"><span class="app-name">Afterengine</span><span class="app-sub" id="app-sub"></span></span>
+            <span class="ic chev" data-icon="chevrons"></span>
+          </button>
+        </div>
+      </aside>
+
+      <div id="main">
+        <!-- Unified toolbar -->
+        <header id="toolbar" data-tauri-drag-region>
+          <div class="tb-left" data-tauri-drag-region>
+          <div class="tb-pill">
+            <button class="tb-btn" id="btn-run" title="Run (⌘R)" disabled><span class="ic" data-icon="play"></span></button>
+            <button class="tb-btn" id="btn-stop" title="Stop (⌘.)" disabled><span class="ic" data-icon="stop"></span></button>
+          </div>
+          <div class="tb-title" data-tauri-drag-region>
+            <div id="t-name" data-tauri-drag-region>Afterengine</div>
+            <div id="t-sub" data-tauri-drag-region><span id="spinner" hidden></span><span id="t-status">No project selected</span></div>
+          </div>
+          </div>
+          <div class="segmented" id="tabs" role="tablist">
+            <button data-tab="overview" class="on" role="tab">Overview</button>
+            <button data-tab="cheats" role="tab">Cheats</button>
+            <button data-tab="logs" role="tab">Logs</button>
+            <button data-tab="shots" role="tab">Screenshots</button>
+            <button data-tab="playtest" role="tab">Play-test</button>
+            <button data-tab="build" role="tab">Build</button>
+            <button data-tab="tests" role="tab">Tests</button>
+          </div>
+          <div class="tb-right" data-tauri-drag-region>
+            <div class="tb-pill">
+              <button class="tb-btn toggle" id="btn-touch" title="Touch Input (⌘T): the game sees a touchscreen"><span class="ic" data-icon="hand"></span></button>
+              <button class="tb-btn" id="btn-shot" title="Take Game Screenshot (⇧⌘S)" disabled><span class="ic" data-icon="camera"></span></button>
+            </div>
+            <div class="tb-pill">
+              <button class="tb-pop" id="aspect-btn" title="Frame Aspect Ratio"><span id="aspect-label">9:20</span><span class="ic chev" data-icon="chevrons"></span></button>
+            </div>
+          </div>
+        </header>
+
+        <div id="body">
+          <section id="content">
+            <div id="tab-overview" class="tab on"></div>
+            <div id="tab-cheats" class="tab"></div>
+
+            <div id="tab-logs" class="tab pane">
+              <div class="table-head mono-cols">
+                <div class="c-time">Time</div>
+                <div class="c-src">Source</div>
+                <div class="c-msg">Message</div>
+              </div>
+              <div id="log" class="table mono" tabindex="0"></div>
+              <footer class="bottombar">
+                <label class="search grow">
+                  <span class="ic" data-icon="search"></span>
+                  <input id="log-search" type="search" placeholder="Filter" spellcheck="false" autocomplete="off" />
+                </label>
+                <button class="bar-pop" id="log-source-btn" title="Source"><span id="log-source-label">All Sources</span><span class="ic chev" data-icon="chevrons"></span></button>
+                <button class="bar-btn toggle" id="log-errors" title="Show only errors and warnings"><span class="ic" data-icon="warn"></span></button>
+                <button class="bar-btn" id="log-clear" title="Clear (⌘K)"><span class="ic" data-icon="trash"></span></button>
+                <span class="bar-count" id="log-count"></span>
+              </footer>
+            </div>
+
+            <div id="tab-shots" class="tab pane">
+              <div id="shots" class="icon-view" tabindex="0"></div>
+              <footer class="bottombar">
+                <div class="segmented small" id="shot-kind">
+                  <button data-kind="game" class="on">Game</button>
+                  <button data-kind="app">Window</button>
+                </div>
+                <span class="bar-count grow" id="shots-count"></span>
+                <button class="bar-btn" id="shots-open" title="Show in Finder"><span class="ic" data-icon="folder"></span></button>
+              </footer>
+            </div>
+
+            <div id="tab-playtest" class="tab pane">
+              <div class="split">
+                <div class="split-side">
+                  <div class="side-head">Play-tests</div>
+                  <div id="pt-list" class="side-list" tabindex="0"></div>
+                  <footer class="bottombar">
+                    <button class="bar-btn" id="pt-new" title="New Play-test"><span class="ic" data-icon="plus"></span></button>
+                    <button class="bar-btn" id="pt-del" title="Delete"><span class="ic" data-icon="minus"></span></button>
+                    <span class="grow"></span>
+                  </footer>
+                </div>
+                <div class="split-main">
+                  <div class="pt-head">
+                    <input id="pt-name" class="field" type="text" spellcheck="false" placeholder="Untitled play-test" />
+                    <div class="tb-pill">
+                      <button class="tb-btn toggle rec" id="pt-rec" title="Record your clicks in the game"><span class="ic" data-icon="record"></span></button>
+                      <button class="tb-btn" id="pt-play" title="Play"><span class="ic" data-icon="play"></span></button>
+                      <button class="tb-btn" id="pt-stop" title="Stop" disabled><span class="ic" data-icon="stop"></span></button>
+                    </div>
+                    <div class="tb-pill">
+                      <button class="tb-pop" id="pt-add" title="Add a step">Add Step<span class="ic chev" data-icon="chevrons"></span></button>
+                    </div>
+                    <span class="grow"></span>
+                    <button class="push" id="pt-save">Save</button>
+                  </div>
+                  <div class="table-head">
+                    <div class="c-n">#</div><div class="c-kind">Step</div><div class="c-msg">Details</div>
+                  </div>
+                  <div id="pt-steps" class="table" tabindex="0"></div>
+                  <footer class="bottombar"><span class="bar-count grow" id="pt-status"></span></footer>
+                </div>
+              </div>
+            </div>
+            <div id="tab-build" class="tab"></div>
+            <div id="tab-tests" class="tab pane">
+              <div class="split">
+                <div class="split-side wide">
+                  <div class="side-head">Test Files</div>
+                  <div id="t-list" class="side-list" tabindex="0"></div>
+                  <footer class="bottombar">
+                    <span class="bar-count grow" id="t-count"></span>
+                  </footer>
+                </div>
+                <div class="split-main">
+                  <div class="pt-head">
+                    <div class="t-title"><div id="t-file">No test selected</div><div class="hint" id="t-summary">Pick a test file. Afterengine runs one file at a time; run full suites in CI.</div></div>
+                    <span class="grow"></span>
+                    <button class="push default" id="t-run" disabled>Run Test</button>
+                  </div>
+                  <div id="t-out" class="table mono console" tabindex="0"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside id="play">
+            <div id="stage">
+              <iframe id="game" allow="autoplay; fullscreen; gamepad" title="Game"></iframe>
+              <div id="placeholder" class="empty"></div>
+            </div>
+            <div id="stage-caption"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings window (centered, like a macOS Settings window) -->
+    <div id="sheet-backdrop" hidden>
+      <div class="settings" role="dialog" aria-label="Settings">
+        <div class="settings-head">
+          <div class="settings-title" id="settings-title">General</div>
+          <div class="settings-tabs" role="tablist">
+            <button data-pane="general" class="on"><span class="ic" data-icon="gear"></span><span>General</span></button>
+            <button data-pane="play"><span class="ic" data-icon="game"></span><span>Play</span></button>
+            <button data-pane="api"><span class="ic" data-icon="network"></span><span>Local API</span></button>
+            <button data-pane="storage"><span class="ic" data-icon="drive"></span><span>Storage</span></button>
+          </div>
+        </div>
+        <div class="settings-body">
+          <section data-pane="general" class="on">
+            <div class="group">
+              <div class="row"><span class="k">Appearance</span>
+                <div class="segmented" id="set-appearance">
+                  <button data-mode="system">System</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button>
+                </div></div>
+              <label class="row"><span class="k">Open the last project at launch</span><input type="checkbox" class="switch" id="set-restore" /></label>
+            </div>
+            <div class="group-title">Projects</div>
+            <div class="group">
+              <div class="row"><span class="k">Projects folder</span><button class="push" id="root-choose">Choose…</button></div>
+              <div class="row path-row"><input id="root" type="text" spellcheck="false" class="field" /><button class="bar-btn" id="root-reveal" title="Show in Finder"><span class="ic" data-icon="folder"></span></button></div>
+              <div class="row"><span class="k">Godot projects found</span><span class="v" id="set-count"></span></div>
+            </div>
+            <div class="hint pad">Afterengine lists every folder in the projects folder that holds a project.godot. It never writes to them.</div>
+          </section>
+
+          <section data-pane="play">
+            <div class="group">
+              <div class="row col"><div class="row-line"><span class="k">Frame ratios</span><input id="aspects" type="text" spellcheck="false" class="field short" placeholder="9:20, 9:18, 9:16" /></div>
+                <div class="hint">Width:height, separated by commas. The first one is the default.</div></div>
+              <label class="row"><span class="k">Touch input by default</span><input type="checkbox" class="switch" id="set-touch" /></label>
+            </div>
+            <div class="group-title">Godot</div>
+            <div class="group">
+              <div class="row"><span class="k">Version</span><span class="v" id="set-godot-version">…</span></div>
+              <div class="row"><span class="k">Binary</span><span class="v mono sel" id="set-godot"></span></div>
+            </div>
+            <div class="hint pad">Play exports a debug web build into the cache and runs it here. Set GODOT to use another binary.</div>
+          </section>
+
+          <section data-pane="api">
+            <div class="group">
+              <div class="row"><span class="k">Status</span><span class="v" id="set-api-status"></span></div>
+              <div class="row"><span class="k">Address</span><span class="v mono sel" id="set-api"></span><button class="push small" id="set-api-copy">Copy</button></div>
+            </div>
+            <div class="group-title">Endpoints</div>
+            <div class="group endpoints mono sel" id="set-endpoints"></div>
+            <div class="hint pad">Scripts and AI agents drive the app through this API. It answers only on this Mac.</div>
+          </section>
+
+          <section data-pane="storage">
+            <div class="group">
+              <div class="row"><span class="k">Export cache<div class="sub" id="set-cache"></div></span>
+                <button class="bar-btn" data-reveal="cache" title="Show in Finder"><span class="ic" data-icon="folder"></span></button>
+                <button class="push small" id="set-clear-cache">Clear Cache…</button></div>
+              <div class="row"><span class="k">Screenshots<div class="sub" id="set-shots"></div></span>
+                <button class="bar-btn" data-reveal="shots" title="Show in Finder"><span class="ic" data-icon="folder"></span></button></div>
+              <div class="row"><span class="k">App data<div class="sub" id="set-data"></div></span>
+                <button class="bar-btn" data-reveal="data" title="Show in Finder"><span class="ic" data-icon="folder"></span></button></div>
+            </div>
+            <div class="hint pad">The cache holds a shadow copy and the web export of each project you ran. Clearing it makes the next Play a full export.</div>
+          </section>
+        </div>
+        <div class="sheet-buttons">
+          <span class="grow hint" id="settings-msg"></span>
+          <button class="push default" id="sheet-done">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching package.json, tauri.conf.json, Cargo.toml and a CHANGELOG section)
+# to open a draft GitHub release with
+#   Afterengine-vX.Y.Z-macos-universal.dmg
+#   Afterengine-vX.Y.Z-windows-x64-setup.exe
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    name: Check the tag and draft the release
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.draft.outputs.id }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tag matches the version
+        run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
+
+      - name: Draft with notes from CHANGELOG.md
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > release-notes.md
+          flags="--draft --verify-tag"
+          case "$GITHUB_REF_NAME" in *-*) flags="$flags --prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" $flags --title "Afterengine $GITHUB_REF_NAME" --notes-file release-notes.md
+          echo "id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS universal
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
+            pattern: "[name]-v[version]-macos-universal[ext]"
+          - name: Windows x64
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+            args: --bundles nsis
+            pattern: "[name]-v[version]-windows-x64-setup[ext]"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          args: ${{ matrix.args }}
+          assetNamePattern: ${{ matrix.pattern }}

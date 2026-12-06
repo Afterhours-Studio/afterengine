@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, test and build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            bundle: app
+            artifact: src-tauri/target/debug/bundle/macos/Afterengine.app
+          - name: Windows
+            os: windows-latest
+            bundle: nsis
+            artifact: src-tauri/target/debug/bundle/nsis/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install
+        run: npm ci
+
+      - name: Version consistency
+        run: node scripts/check-version.mjs
+
+      - name: Typecheck and build the UI
+        run: npm run build
+
+      - name: rustfmt
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+
+      - name: clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Bundle the app (debug, unsigned)
+        run: npm run tauri build -- --debug --bundles ${{ matrix.bundle }}
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Afterengine-${{ github.sha }}-${{ matrix.os == 'windows-latest' && 'windows' || 'macos' }}-debug
+          path: ${{ matrix.artifact }}
+          retention-days: 7

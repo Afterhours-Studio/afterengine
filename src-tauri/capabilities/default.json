@@ -1,0 +1,49 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Main window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:menu:default",
+    "dialog:allow-open",
+    "dialog:allow-ask",
+    "dialog:allow-message",
+    "allow-app-info",
+    "allow-list-projects",
+    "allow-rescan",
+    "allow-project-info",
+    "allow-play",
+    "allow-stop",
+    "allow-screenshot",
+    "allow-list-shots",
+    "allow-get-logs",
+    "allow-bridge-response",
+    "allow-bridge-ready",
+    "allow-game-log",
+    "allow-game-logs",
+    "allow-reveal",
+    "allow-cheats",
+    "allow-tests-list",
+    "allow-run-test",
+    "allow-build-info",
+    "allow-playtests",
+    "allow-playtest-save",
+    "allow-playtest-delete",
+    "allow-playtest-run",
+    "allow-playtest-cancel",
+    "allow-settings-info",
+    "allow-clear-cache",
+    "allow-open-path",
+    "allow-set-category",
+    "allow-appearance"
+  ],
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:*/*"
+    ]
+  }
+}
